@@ -13,6 +13,7 @@ import java.awt.*;
 import java.awt.event.ItemEvent;
 import java.util.*;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Slf4j
 public class CropCircleTrackerPanel extends PluginPanel
@@ -28,6 +29,7 @@ public class CropCircleTrackerPanel extends PluginPanel
     public JsonObject likelihoods = null;
 
     private JComboBox<String> locationDropdownMenu;
+    private JTextArea currentLocation;
 
     private Table table;
 
@@ -37,16 +39,30 @@ public class CropCircleTrackerPanel extends PluginPanel
         this.plugin = plugin;
         setBackground(BACKGROUND_COLOR);
         setLayout(new GridBagLayout());
+        addWorldLocationLabel();
+        addWorldLocationDisplay();
         addLocationLabel();
         addLocationDropdownMenu();
         addTable();
+    }
+
+    private void addWorldLocationLabel() {
+        JLabel label = new JLabel();
+        label.setText("Current:");
+        add(label, constraints(0, 0, 2));
+    }
+
+    private void addWorldLocationDisplay() {
+        currentLocation = new JTextArea();
+        currentLocation.setText("");
+        add(currentLocation, constraints(0, 1, 2));
     }
 
     private void addLocationLabel()
     {
         JLabel label = new JLabel();
         label.setText("Location:");
-        add(label, constraints(0, 0, 1));
+        add(label, constraints(0, 2, 1));
     }
 
     private void addLocationDropdownMenu()
@@ -74,13 +90,13 @@ public class CropCircleTrackerPanel extends PluginPanel
                 updateTable();
             }
         });
-        add(locationDropdownMenu, constraints(1, 0, 1));
+        add(locationDropdownMenu, constraints(1, 2, 1));
     }
 
     private void addTable()
     {
         table = new Table(this.plugin);
-        GridBagConstraints constraints = constraints(0, 2, 2);
+        GridBagConstraints constraints = constraints(0, 3, 2);
         constraints.insets = new Insets(10, 0, 0, 0);
         add(table, constraints);
     }
@@ -93,6 +109,14 @@ public class CropCircleTrackerPanel extends PluginPanel
     {
         if (this.likelihoods != null)
         {
+            JsonObject currentWorldData = this.likelihoods.getAsJsonObject("" + plugin.getCurrentWorld());
+
+            if(currentWorldData != null) {
+                this.currentLocation.setText(
+                        currentWorldData.entrySet().stream().map(e -> e.getKey() + ": " + ((int)(e.getValue().getAsNumber().doubleValue() * 100))).collect(Collectors.joining("\n"))
+                );
+            }
+
             String selectedLocation = String.valueOf(locationDropdownMenu.getSelectedItem());
             CropCircle cropCircle = CropCircle.fromName(selectedLocation);
             if (cropCircle == null)
